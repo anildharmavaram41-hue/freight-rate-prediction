@@ -1,0 +1,20 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Assessment datasets
+inputs/
+data/
+*.csv
+
+# Generated outputs
+scorer_results/
+*.png
+*.pdf
+
+# Employer-provided scoring utility
+score.py
+
+# Editor configuration
+.vscode/
