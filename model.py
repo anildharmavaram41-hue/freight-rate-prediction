@@ -92,6 +92,16 @@ def features(df, state, fit):
     parts.append(weekday)
     parts.append(np.column_stack([trend, market, quarter_end]))
 
+    route = df.pickup + "|" + df.delivery
+    route_effects = encode("route", route)
+
+    market_delta = market - daily_market.fillna(
+        state["market_median"]
+    )
+
+    parts.append(0.5 * route_effects)
+    parts.append(market_delta.to_numpy()[:, None])
+
     return hstack(parts, format="csr")
 
 
