@@ -51,10 +51,48 @@ def features(df, state, fit):
     n = len(df)
     city_effects = encoded[:n] + encoded[n:]
 
-    return hstack(
-        [distance, weight, equipment, city_effects],
-        format="csr",
-    )
+    parts = [distance, weight, equipment, city_effects]
+
+    for side in ("pickup", "delivery"):
+        lat = (df[f"{side}_lat"] - 36) / 8
+        lon = (df[f"{side}_lon"] + 92) / 20
+
+        parts.append(
+            np.column_stack([
+                lat,
+                lon,
+                lat * lon,
+                lat**2,
+                lon**2,
+                lat**3,
+                lon**3,
+                lat**2 * lon,
+                lon**2 * lat,
+            ])
+        )
+
+    for name in ("Reefer", "Flatbed"):
+        flag = df.equipment.eq(name).to_numpy()[:, None]
+        parts.extend([flag * distance, flag * weight])
+
+    date = df.date
+    trend = date.dt.dayofyear / 365
+    days_left = (date + pd.offsets.QuarterEnd(0) - date).dt.days
+    quarter_end = np.maximum(0, 1 - days_left / 31)
+
+    if fit:
+        state["market_median"] = df.market_index.median()
+
+    daily_market = df.market_index.groupby(date).transform("mean")
+    market = df.market_index.fillna(daily_market)
+    market = market.fillna(state["market_median"])
+
+    weekday = encode("weekday", date.dt.dayofweek)
+
+    parts.append(weekday)
+    parts.append(np.column_stack([trend, market, quarter_end]))
+
+    return hstack(parts, format="csr")
 
 
 def train(df):
